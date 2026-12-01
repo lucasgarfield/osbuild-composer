@@ -46,9 +46,7 @@ type OSBuildJob struct {
 	// Index of the ManifestJobByIDResult instance in the job's dynamic arguments slice
 	ManifestDynArgsIdx *int `json:"manifest_dyn_args_idx,omitempty"`
 
-	// Index of the DepsolveJobResult instance in the job's dynamic arguments slice
-	// This is used only for Koji composes, which need to have access to SBOMs produced
-	// as part of the depsolve job, so that they can be uploaded to Koji.
+	// Older servers pass depsolver SBOMs to Koji builds at this dynamic argument index.
 	DepsolveDynArgsIdx *int `json:"depsolve_dyn_args_idx,omitempty"`
 
 	// Index of the BootcPreManifestJobResult in dynamic args, from which
@@ -982,6 +980,7 @@ func (s ManifestSBOM) Filename(image string) string {
 	return fmt.Sprintf("%s.%s-%s.spdx.json", image, s.Purpose, s.Pipeline)
 }
 
+// ManifestJobByIDResult carries the serialized manifest and its associated build metadata.
 type ManifestJobByIDResult struct {
 	SBOMs        []ManifestSBOM           `json:"sboms,omitempty"`
 	Manifest     manifest.OSBuildManifest `json:"data,omitempty"`

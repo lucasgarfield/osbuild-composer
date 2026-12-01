@@ -443,6 +443,7 @@ func (impl *OSBuildJobImpl) Run(job worker.Job) error {
 
 	// In case the manifest is empty, try to get it from dynamic args
 	var manifestInfo *worker.ManifestInfo
+	var manifestSBOMs []worker.ManifestSBOM
 	if len(jobArgs.Manifest) == 0 {
 		if job.NDynamicArgs() > 0 {
 			var manifestJR worker.ManifestJobByIDResult
@@ -469,6 +470,7 @@ func (impl *OSBuildJobImpl) Run(job worker.Job) error {
 			}
 			jobArgs.Manifest = manifestJR.Manifest
 			manifestInfo = &manifestJR.ManifestInfo
+			manifestSBOMs = manifestJR.SBOMs
 		}
 
 		if len(jobArgs.Manifest) == 0 {
@@ -1114,7 +1116,9 @@ func (impl *OSBuildJobImpl) Run(job worker.Job) error {
 			}
 
 			var sbomDocsInfo []target.KojiOutputInfo
-			if jobArgs.DepsolveDynArgsIdx != nil {
+			docs := manifestSBOMs
+			// TODO (2026-12-01, lgarfiel): remove the depsolve fallback once all servers send manifest SBOMs.
+			if len(docs) == 0 && jobArgs.DepsolveDynArgsIdx != nil {
 				depsolveJRIdx := *jobArgs.DepsolveDynArgsIdx
 				if depsolveJRIdx > job.NDynamicArgs()-1 {
 					targetResult.TargetError = clienterrors.New(clienterrors.ErrorParsingDynamicArgs, "DepsolveDynArgsIdx is out of range of the number of dynamic job arguments", nil)
@@ -1128,7 +1132,6 @@ func (impl *OSBuildJobImpl) Run(job worker.Job) error {
 					break
 				}
 
-				logWithId.Info("[Koji] ⬆ Uploading SBOM documents")
 				for pipelineName, sbomDoc := range depsolveJR.SbomDocs {
 					var pipelinePurpose string
 					if slices.Contains(osbuildJobResult.PipelineNames.Payload, pipelineName) {
@@ -1138,16 +1141,22 @@ func (impl *OSBuildJobImpl) Run(job worker.Job) error {
 						pipelinePurpose = "buildroot"
 					}
 
-					var sbomDocExtension string
-					if sbomDoc.DocType == sbom.StandardTypeSpdx {
-						sbomDocExtension = "spdx.json"
-					} else {
+					if pipelinePurpose == "" {
+						continue
+					}
+					if sbomDoc.DocType != sbom.StandardTypeSpdx {
 						targetResult.TargetError = clienterrors.New(clienterrors.ErrorInvalidConfig, fmt.Sprintf("Unsupported SBOM document type: %s", sbomDoc.DocType), nil)
 						break
 					}
 
-					reader := bytes.NewReader(sbomDoc.Document)
-					sbomDocOutputFilename := fmt.Sprintf("%s.%s-%s.%s", jobTarget.ImageName, pipelinePurpose, pipelineName, sbomDocExtension)
+					docs = append(docs, worker.ManifestSBOM{Purpose: pipelinePurpose, Pipeline: pipelineName, Document: sbomDoc.Document})
+				}
+			}
+			if len(docs) != 0 && targetResult.TargetError == nil {
+				logWithId.Info("[Koji] ⬆ Uploading SBOM documents")
+				for _, doc := range docs {
+					reader := bytes.NewReader(doc.Document)
+					sbomDocOutputFilename := doc.Filename(jobTarget.ImageName)
 					sbomDocOutputHash, sbomDocOutputSize, err := kojiAPI.Upload(reader, targetOptions.UploadDirectory, sbomDocOutputFilename)
 					if err != nil {
 						logWithId.Warnf("[Koji] ⬆ upload failed: %v", err)

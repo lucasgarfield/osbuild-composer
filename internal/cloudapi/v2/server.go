@@ -1,6 +1,7 @@
 package v2
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -189,6 +190,7 @@ func (s *Server) Shutdown() {
 }
 
 type manifestJobDependencies struct {
+	sbomImageType         distro.ImageType
 	depsolveJobID         uuid.UUID
 	containerResolveJobID uuid.UUID
 	ostreeResolveJobID    uuid.UUID
@@ -221,7 +223,7 @@ func (mjd manifestJobDependencies) IDs() []uuid.UUID {
 // manifest to the queue and returns a [manifestJobDependencies] that holds
 // resolve job IDs by type.
 func (s *Server) enqueueResolveJobs(manifestSource *manifest.Manifest, it distro.ImageType, channel string) (manifestJobDependencies, error) {
-	var jobDependencies manifestJobDependencies
+	jobDependencies := manifestJobDependencies{sbomImageType: it}
 
 	arch := it.Arch()
 	distribution := arch.Distro()
@@ -235,7 +237,6 @@ func (s *Server) enqueueResolveJobs(manifestSource *manifest.Manifest, it distro
 		ModulePlatformID: distribution.ModulePlatformID(),
 		Arch:             arch.Name(),
 		Releasever:       distribution.Releasever(),
-		SbomType:         sbom.StandardTypeSpdx,
 	}, channel)
 	if err != nil {
 		return jobDependencies, HTTPErrorWithInternal(ErrorEnqueueingJob, err)
@@ -460,9 +461,8 @@ func (s *Server) enqueueKojiCompose(taskID uint64, server, name, version, releas
 		buildID, err := s.workers.EnqueueOSBuildAsDependency(archName, &worker.OSBuildJob{
 			Targets:            targets,
 			ManifestDynArgsIdx: common.ToPtr(1),
-			DepsolveDynArgsIdx: common.ToPtr(2),
 			ImageBootMode:      ir.imageType.BootMode().String(),
-		}, []uuid.UUID{initID, manifestJobID, dependencies.depsolveJobID}, channel)
+		}, []uuid.UUID{initID, manifestJobID}, channel)
 		if err != nil {
 			return id, HTTPErrorWithInternal(ErrorEnqueueingJob, err)
 		}
@@ -1013,11 +1013,49 @@ func serializeManifest(ctx context.Context, getManifestSource manifestSourceFunc
 		return
 	}
 
+	if it := dependencies.sbomImageType; it != nil {
+		jobResult.SBOMs, err = manifestSBOMs(manifestSource, ms, depsolveResult, it)
+		if err != nil {
+			jobResult.JobError = clienterrors.New(clienterrors.ErrorManifestGeneration, "Error generating manifest SBOMs", err.Error())
+			return
+		}
+	}
 	jobResult.Manifest = ms
 	jobResult.ManifestInfo.PipelineNames = &worker.PipelineNames{
 		Build:   manifestSource.BuildPipelines(),
 		Payload: manifestSource.PayloadPipelines(),
 	}
+}
+
+func manifestSBOMs(source *manifest.Manifest, serialized manifest.OSBuildManifest, sets map[string]depsolvednf.DepsolveResult, it distro.ImageType) ([]worker.ManifestSBOM, error) {
+	exports := it.Exports()
+	if len(exports) != 1 {
+		return nil, fmt.Errorf("SBOM generation requires one image export, got %v", exports)
+	}
+	creator := sbom.Creator{Tool: sbom.ToolInfo{Name: "osbuild-composer", Version: common.BuildVersion()}}
+	image := sbom.Image{Name: fmt.Sprintf("%s-%s-%s", it.Arch().Distro().Name(), it.Name(), it.Arch().Name())}
+	entries, err := source.SBOM(serialized, sets, creator, image, exports[0])
+	if err != nil {
+		return nil, err
+	}
+	var docs []worker.ManifestSBOM
+	for _, entry := range entries {
+		var purpose string
+		switch entry.Kind {
+		case manifest.SBOMArtifact:
+			purpose = "image"
+		case manifest.SBOMBuildroot:
+			purpose = "buildroot"
+		default:
+			return nil, fmt.Errorf("unknown manifest SBOM kind %q", entry.Kind)
+		}
+		var buf bytes.Buffer
+		if err := entry.Document.Write(&buf, sbom.FormatSPDX23JSON); err != nil {
+			return nil, err
+		}
+		docs = append(docs, worker.ManifestSBOM{Purpose: purpose, Pipeline: entry.Pipeline, Document: buf.Bytes()})
+	}
+	return docs, nil
 }
 
 // bootcPreManifestLoop is a long-running goroutine started at server init

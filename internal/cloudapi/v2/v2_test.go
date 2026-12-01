@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/osbuild/osbuild-composer/pkg/jobqueue"
@@ -36,47 +37,6 @@ import (
 	"github.com/osbuild/osbuild-composer/internal/worker/clienterrors"
 )
 
-var sbomDoc = json.RawMessage(`{
-  "SPDXID": "SPDXRef-DOCUMENT",
-  "creationInfo": {
-    "created": "2024-09-06T08:12:28Z",
-    "creators": [
-      "Tool: osbuild-128"
-    ]
-  },
-  "dataLicense": "CC0-1.0",
-  "name": "sbom-by-osbuild-128",
-  "spdxVersion": "SPDX-2.3",
-  "documentNamespace": "https://osbuild.org/spdxdocs/sbom-by-osbuild-128-6bb434da-523a-463f-bc4c-69460af00040",
-  "packages": [
-    {
-      "SPDXID": "SPDXRef-356f4620-c03e-3830-b013-ddbfee6665aa",
-      "name": "pkg1",
-      "downloadLocation": "http://example.org/pkg1",
-      "filesAnalyzed": false,
-      "versionInfo": "1",
-      "checksums": [
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "e50ddb78a37f5851d1a5c37a4c77d59123153c156e628e064b9daa378f45a2fe"
-        }
-      ],
-      "sourceInfo": "pkg1.src",
-      "licenseDeclared": "MIT",
-      "summary": "pkg1 summary",
-      "description": "pkg1 description",
-      "builtDate": "2024-01-23T00:11:15Z"
-    }
-  ],
-  "relationships": [
-    {
-      "spdxElementId": "SPDXRef-DOCUMENT",
-      "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-356f4620-c03e-3830-b013-ddbfee6665aa"
-    }
-  ]
-}`)
-
 // mockDepsolve starts a routine which just completes depsolve jobs
 // It requires some of the test framework to operate
 // And the optional fail parameter will cause it to return an error as if the depsolve failed
@@ -86,7 +46,7 @@ func mockDepsolve(t *testing.T, workerServer *worker.Server, wg *sync.WaitGroup,
 	go func() {
 		defer wg.Done()
 		for {
-			_, token, _, _, _, err := workerServer.RequestJob(ctx, test_distro.TestArchName, []string{worker.JobTypeDepsolve}, []string{""}, uuid.Nil)
+			_, token, _, args, _, err := workerServer.RequestJob(ctx, test_distro.TestArchName, []string{worker.JobTypeDepsolve}, []string{""}, uuid.Nil)
 			select {
 			case <-ctx.Done():
 				return
@@ -95,10 +55,14 @@ func mockDepsolve(t *testing.T, workerServer *worker.Server, wg *sync.WaitGroup,
 			if err != nil {
 				continue
 			}
+			var depsolveJob worker.DepsolveJob
+			require.NoError(t, json.Unmarshal(args, &depsolveJob))
+			assert.Equal(t, sbom.StandardTypeNone, depsolveJob.SbomType)
 			dummyRepoConfig := worker.DepsolvedRepoConfig{
 				Id:       "test-repo",
 				Name:     "Test Repository",
-				BaseURLs: []string{"https://example.com/repo"},
+				BaseURLs: []string{"https://user:test-secret@example.com/repo?token=test-secret#test-secret"},
+				Password: "test-secret",
 			}
 			dummyPkg1 := worker.DepsolvedPackage{
 				Name:    "pkg1",
@@ -151,16 +115,6 @@ func mockDepsolve(t *testing.T, workerServer *worker.Server, wg *sync.WaitGroup,
 								},
 							},
 						},
-					},
-				},
-				SbomDocs: map[string]worker.SbomDoc{
-					"build": {
-						DocType:  sbom.StandardTypeSpdx,
-						Document: sbomDoc,
-					},
-					"os": {
-						DocType:  sbom.StandardTypeSpdx,
-						Document: sbomDoc,
 					},
 				},
 				Solver: "dnf",
@@ -1419,28 +1373,40 @@ func TestComposeStatusSuccess(t *testing.T) {
 		]
 	}`, jobId, jobId, emptyManifest), "details")
 
-	test.TestRoute(t, srv.Handler("/api/image-builder-composer/v2"), false, "GET", fmt.Sprintf("/api/image-builder-composer/v2/composes/%v/sboms", jobId), ``, http.StatusOK, fmt.Sprintf(`
-	{
-		"href": "/api/image-builder-composer/v2/composes/%v/sboms",
-		"id": "%v",
-		"kind": "ComposeSBOMs",
-		"items": [
-			[
-				{
-					"pipeline_name": "build",
-					"pipeline_purpose": "buildroot",
-					"sbom": %[3]s,
-					"sbom_type": %[4]q
-				},
-				{
-					"pipeline_name": "os",
-					"pipeline_purpose": "image",
-					"sbom": %[3]s,
-					"sbom_type": %[4]q
-				}
-			]
-		]
-	}`, jobId, jobId, sbomDoc, v2.ImageSBOMSbomType(v2.Spdx)), "details")
+	checkComposeSBOMs(t, srv.Handler("/api/image-builder-composer/v2"), jobId, 1)
+}
+
+func checkComposeSBOMs(t *testing.T, handler http.Handler, id uuid.UUID, images int) {
+	t.Helper()
+	path := fmt.Sprintf("/api/image-builder-composer/v2/composes/%v/sboms", id)
+	reply := test.TestRouteWithReply(t, handler, false, "GET", path, "", http.StatusOK, "*")
+	require.NotContains(t, string(reply), "test-secret")
+	var result v2.ComposeSBOMs
+	require.NoError(t, json.Unmarshal(reply, &result))
+	require.Len(t, result.Items, images)
+	for _, docs := range result.Items {
+		require.Len(t, docs, 2)
+		for i, tc := range []struct {
+			pipeline string
+			purpose  v2.ImageSBOMPipelinePurpose
+		}{
+			{
+				pipeline: "assembler",
+				purpose:  v2.Image,
+			},
+			{
+				pipeline: "build",
+				purpose:  v2.Buildroot,
+			},
+		} {
+			assert.Equal(t, tc.pipeline, docs[i].PipelineName)
+			assert.Equal(t, tc.purpose, docs[i].PipelinePurpose)
+			assert.Equal(t, v2.Spdx, docs[i].SbomType)
+			doc := docs[i].Sbom.(map[string]any)
+			assert.Equal(t, "SPDX-2.3", doc["spdxVersion"])
+			assert.NotEmpty(t, doc["packages"])
+		}
+	}
 }
 
 func TestComposeManifests(t *testing.T) {

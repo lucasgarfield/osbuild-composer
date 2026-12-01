@@ -998,6 +998,19 @@ func sbomsFromOSBuildJob(w *worker.Server, osbuildJobUUID uuid.UUID) ([]ImageSBO
 		return nil, fmt.Errorf("Failed to get results for OSBuild job %q: %v", osbuildJobUUID, err)
 	}
 
+	manifestInfo, result, err := manifestJobResultsFromJobDeps(w, osbuildJobInfo.Deps)
+	if err != nil {
+		return nil, fmt.Errorf("Failed to get manifest job info for OSBuild job %q: %v", osbuildJobUUID, err)
+	}
+	if len(result.SBOMs) != 0 {
+		docs := make([]ImageSBOM, 0, len(result.SBOMs))
+		for _, doc := range result.SBOMs {
+			docs = append(docs, ImageSBOM{PipelineName: doc.Pipeline, PipelinePurpose: ImageSBOMPipelinePurpose(doc.Purpose), Sbom: doc.Document, SbomType: Spdx})
+		}
+		sort.Slice(docs, func(i, j int) bool { return docs[i].PipelineName < docs[j].PipelineName })
+		return docs, nil
+	}
+
 	if osbuildJobResult.PipelineNames == nil {
 		return nil, fmt.Errorf("OSBuild job %q: missing pipeline names", osbuildJobUUID)
 	}
@@ -1012,16 +1025,9 @@ func sbomsFromOSBuildJob(w *worker.Server, osbuildJobUUID uuid.UUID) ([]ImageSBO
 		return "", fmt.Errorf("Pipeline %q is not listed as either a payload or build pipeline", pipelineName)
 	}
 
-	// SBOMs are attached to the depsolve job results.
-	// Depsolve jobs are dependencies of Manifest job.
-	// Manifest job is a dependency of OSBuild job.
-	manifesJobInfo, _, err := manifestJobResultsFromJobDeps(w, osbuildJobInfo.Deps)
-	if err != nil {
-		return nil, fmt.Errorf("Failed to get manifest job info for OSBuild job %q: %v", osbuildJobUUID, err)
-	}
-
+	// Older compose results carry SBOMs on the depsolve job.
 	var imageSBOMs []ImageSBOM
-	for _, manifestDepUUID := range manifesJobInfo.Deps {
+	for _, manifestDepUUID := range manifestInfo.Deps {
 		depJobType, err := w.JobType(manifestDepUUID)
 		if err != nil {
 			return nil, fmt.Errorf("Failed to get job type for dependency %q: %v", manifestDepUUID, err)

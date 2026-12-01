@@ -256,6 +256,16 @@ function verify_buildinfo() {
             exit 1
         fi
 
+        local export_name
+        export_name="$(jq -r '.export_name' <<< "${image_osbuild_artifact}")"
+        for suffix in "image-${export_name}" "buildroot-build"; do
+            local filename="${image_filename}.${suffix}.spdx.json"
+            if ! jq -e --arg filename "${filename}" 'any(.[]; .filename == $filename and .size > 0 and (.checksum | length) > 0)' <<< "${outputs_sboms}" > /dev/null; then
+                echo "Missing or incomplete Koji SBOM archive: ${filename}"
+                exit 1
+            fi
+        done
+
         local image_osbuild_version
         image_osbuild_version="$(echo "${image_metadata_build}" | jq -r '.osbuild_version')"
         if [ "${image_osbuild_version}" != "${osbuild_version}" ]; then
