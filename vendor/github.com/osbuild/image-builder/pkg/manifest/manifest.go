@@ -109,6 +109,9 @@ type Manifest struct {
 	// different distributions and version.
 	Distro Distro
 
+	// ImageVersion is the default artifact version used when generating SBOMs.
+	ImageVersion string
+
 	// Bootstrap defines the cross-arch bootstrap strategy for
 	// generating the buildroot. Either a container ref or a list
 	// of packages (installed with ignorearch) can be used.

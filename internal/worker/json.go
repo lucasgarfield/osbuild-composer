@@ -666,6 +666,7 @@ func DepsolvedTransactionsToRPMMD(transactions []DepsolvedPackageList, repoMap m
 // DepsolvedRepoConfig is the DTO for rpmmd.RepoConfig.
 type DepsolvedRepoConfig struct {
 	Id             string   `json:"id,omitempty"`
+	CanonicalID    string   `json:"canonical_id,omitempty"`
 	Name           string   `json:"name,omitempty"`
 	BaseURLs       []string `json:"baseurls,omitempty"`
 	Metalink       string   `json:"metalink,omitempty"`
@@ -685,6 +686,8 @@ type DepsolvedRepoConfig struct {
 	SSLCACert     string `json:"sslcacert,omitempty"`
 	SSLClientKey  string `json:"sslclientkey,omitempty"`
 	SSLClientCert string `json:"sslclientcert,omitempty"`
+	Username      string `json:"username,omitempty"`
+	Password      string `json:"password,omitempty"`
 }
 
 func (d DepsolvedRepoConfig) ToRPMMD() rpmmd.RepoConfig {
@@ -967,7 +970,20 @@ type ManifestInfo struct {
 	PipelineNames *PipelineNames `json:"pipeline_names,omitempty"`
 }
 
+// ManifestSBOM carries an SPDX JSON document for one artifact or buildroot.
+type ManifestSBOM struct {
+	Pipeline string          `json:"pipeline"`
+	Purpose  string          `json:"purpose"`
+	Document json.RawMessage `json:"document"`
+}
+
+// Filename returns the Koji output filename for the document.
+func (s ManifestSBOM) Filename(image string) string {
+	return fmt.Sprintf("%s.%s-%s.spdx.json", image, s.Purpose, s.Pipeline)
+}
+
 type ManifestJobByIDResult struct {
+	SBOMs        []ManifestSBOM           `json:"sboms,omitempty"`
 	Manifest     manifest.OSBuildManifest `json:"data,omitempty"`
 	ManifestInfo ManifestInfo             `json:"info,omitempty"`
 	Error        string                   `json:"error"`

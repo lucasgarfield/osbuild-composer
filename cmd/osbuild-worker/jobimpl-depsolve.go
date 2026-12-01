@@ -102,7 +102,7 @@ func (impl *DepsolveJobImpl) depsolve(packageSets map[string][]rpmmd.PackageSet,
 			modules[name] = worker.DepsolvedModuleSpecListFromRPMMDList(res.Modules)
 		}
 		if sbomType != sbom.StandardTypeNone {
-			sbomDocs[name] = worker.SbomDoc(*res.SBOM)
+			sbomDocs[name] = worker.SbomDoc{DocType: res.SBOM.DocType, Document: res.SBOM.Document}
 		}
 	}
 

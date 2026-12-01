@@ -137,6 +137,10 @@ func newImageTypeFrom(d *distribution, ar *architecture, imgYAML ImageTypeYAML) 
 	if imageConfig == nil {
 		return imageType{}, fmt.Errorf("image type initialisation failed: nil image config for %s %s %s", d.Name(), ar.Name(), imgYAML.Name())
 	}
+	imageConfig, err = expandKernelOptions(imageConfig, d.ID(), ar.Name())
+	if err != nil {
+		return imageType{}, err
+	}
 	it.imageConfig = *imageConfig
 
 	installerConfig, err := imgYAML.InstallerConfig(d.ID(), ar.Name())
@@ -492,6 +496,7 @@ func (t *imageType) Manifest(bp *blueprint.Blueprint,
 		return nil, nil, err
 	}
 	mf := manifest.New()
+	mf.ImageVersion = d.ID().ImageVersion
 	// TODO: remove the need for this entirely, the manifest has a
 	// bunch of code that checks the distro currently, ideally all
 	// would just be encoded in the YAML

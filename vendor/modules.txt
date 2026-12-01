@@ -147,6 +147,9 @@ github.com/AzureAD/microsoft-authentication-library-for-go/apps/public
 ## explicit; go 1.18
 github.com/BurntSushi/toml
 github.com/BurntSushi/toml/internal
+# github.com/CycloneDX/cyclonedx-go v0.12.0
+## explicit; go 1.25
+github.com/CycloneDX/cyclonedx-go
 # github.com/GoogleCloudPlatform/opentelemetry-operations-go/detectors/gcp v1.33.0
 ## explicit; go 1.25.0
 github.com/GoogleCloudPlatform/opentelemetry-operations-go/detectors/gcp
@@ -156,6 +159,9 @@ github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric
 # github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping v0.53.0
 ## explicit; go 1.23.0
 github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping
+# github.com/anchore/go-struct-converter v0.1.0
+## explicit; go 1.18
+github.com/anchore/go-struct-converter
 # github.com/apapsch/go-jsonmerge/v2 v2.0.0
 ## explicit; go 1.12
 github.com/apapsch/go-jsonmerge/v2
@@ -326,12 +332,38 @@ github.com/aymerick/douceur/parser
 # github.com/beorn7/perks v1.0.1
 ## explicit; go 1.11
 github.com/beorn7/perks/quantile
+# github.com/blang/semver/v4 v4.0.0
+## explicit; go 1.14
+github.com/blang/semver/v4
+# github.com/carabiner-dev/spdx3 v0.1.0
+## explicit; go 1.24.1
+github.com/carabiner-dev/spdx3
+github.com/carabiner-dev/spdx3/base
+github.com/carabiner-dev/spdx3/dispatch
+github.com/carabiner-dev/spdx3/marshal
+github.com/carabiner-dev/spdx3/profiles/ai
+github.com/carabiner-dev/spdx3/profiles/build
+github.com/carabiner-dev/spdx3/profiles/core
+github.com/carabiner-dev/spdx3/profiles/dataset
+github.com/carabiner-dev/spdx3/profiles/expandedlicensing
+github.com/carabiner-dev/spdx3/profiles/extension
+github.com/carabiner-dev/spdx3/profiles/security
+github.com/carabiner-dev/spdx3/profiles/simplelicensing
+github.com/carabiner-dev/spdx3/profiles/software
+github.com/carabiner-dev/spdx3/types
+github.com/carabiner-dev/spdx3/unmarshal
 # github.com/cenkalti/backoff/v4 v4.3.0
 ## explicit; go 1.18
 github.com/cenkalti/backoff/v4
 # github.com/cespare/xxhash/v2 v2.3.0
 ## explicit; go 1.11
 github.com/cespare/xxhash/v2
+# github.com/clipperhouse/displaywidth v0.10.0
+## explicit; go 1.18
+github.com/clipperhouse/displaywidth
+# github.com/clipperhouse/uax29/v2 v2.6.0
+## explicit; go 1.18
+github.com/clipperhouse/uax29/v2/graphemes
 # github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2
 ## explicit; go 1.24.6
 github.com/cncf/xds/go/udpa/annotations
@@ -425,6 +457,9 @@ github.com/envoyproxy/go-control-plane/envoy/type/v3
 # github.com/envoyproxy/protoc-gen-validate v1.3.3
 ## explicit; go 1.24.1
 github.com/envoyproxy/protoc-gen-validate/validate
+# github.com/fatih/color v1.18.0
+## explicit; go 1.17
+github.com/fatih/color
 # github.com/felixge/httpsnoop v1.0.4
 ## explicit; go 1.13
 github.com/felixge/httpsnoop
@@ -456,6 +491,10 @@ github.com/getsentry/sentry-go/echo
 # github.com/getsentry/sentry-go/logrus v0.50.0
 ## explicit; go 1.25.0
 github.com/getsentry/sentry-go/logrus
+# github.com/github/go-spdx/v2 v2.8.0
+## explicit; go 1.24
+github.com/github/go-spdx/v2/spdxexp
+github.com/github/go-spdx/v2/spdxexp/spdxlicenses
 # github.com/go-jose/go-jose/v4 v4.1.4
 ## explicit; go 1.24.0
 github.com/go-jose/go-jose/v4
@@ -588,6 +627,9 @@ github.com/json-iterator/go
 # github.com/julienschmidt/httprouter v1.3.0
 ## explicit; go 1.7
 github.com/julienschmidt/httprouter
+# github.com/knqyf263/go-rpm-version v0.0.0-20260811110310-1815e1f1b790
+## explicit
+github.com/knqyf263/go-rpm-version
 # github.com/kolo/xmlrpc v0.0.0-20220921171641-a4b6fa1dd06b
 ## explicit; go 1.14
 github.com/kolo/xmlrpc
@@ -618,6 +660,9 @@ github.com/mattn/go-colorable
 # github.com/mattn/go-isatty v0.0.22
 ## explicit; go 1.21
 github.com/mattn/go-isatty
+# github.com/mattn/go-runewidth v0.0.19
+## explicit; go 1.20
+github.com/mattn/go-runewidth
 # github.com/microcosm-cc/bluemonday v1.0.27
 ## explicit; go 1.19
 github.com/microcosm-cc/bluemonday
@@ -649,6 +694,25 @@ github.com/oasdiff/yaml
 # github.com/oasdiff/yaml3 v0.0.0-20250309153720-d2182401db90
 ## explicit; go 1.22.5
 github.com/oasdiff/yaml3
+# github.com/olekukonko/cat v0.0.0-20250911104152-50322a0618f6
+## explicit; go 1.21
+github.com/olekukonko/cat
+# github.com/olekukonko/errors v1.2.0
+## explicit; go 1.21
+github.com/olekukonko/errors
+# github.com/olekukonko/ll v0.1.6
+## explicit; go 1.21
+github.com/olekukonko/ll
+github.com/olekukonko/ll/lh
+github.com/olekukonko/ll/lx
+# github.com/olekukonko/tablewriter v1.1.5
+## explicit; go 1.21
+github.com/olekukonko/tablewriter
+github.com/olekukonko/tablewriter/pkg/twcache
+github.com/olekukonko/tablewriter/pkg/twwarp
+github.com/olekukonko/tablewriter/pkg/twwidth
+github.com/olekukonko/tablewriter/renderer
+github.com/olekukonko/tablewriter/tw
 # github.com/onsi/ginkgo/v2 v2.23.4
 ## explicit; go 1.23.0
 # github.com/onsi/gomega v1.37.0
@@ -680,8 +744,8 @@ github.com/oracle/oci-go-sdk/v54/workrequests
 ## explicit; go 1.24.12
 github.com/osbuild/blueprint/internal/common
 github.com/osbuild/blueprint/pkg/blueprint
-# github.com/osbuild/image-builder v0.274.1-0.20261029174137-cb6903844136
-## explicit; go 1.25.0
+# github.com/osbuild/image-builder v0.274.1-0.20261029174137-cb6903844136 => github.com/lucasgarfield/image-builder v0.274.1-0.20261201150408-91826a2a2869
+## explicit; go 1.26.0
 github.com/osbuild/image-builder/data/dependencies
 github.com/osbuild/image-builder/data/distrodefs
 github.com/osbuild/image-builder/data/files
@@ -749,6 +813,9 @@ github.com/osbuild/image-builder/pkg/upload/vmware
 # github.com/osbuild/osbuild-composer/pkg/splunk_logger v0.0.0-20240814102216-0239db53236d
 ## explicit; go 1.21
 github.com/osbuild/osbuild-composer/pkg/splunk_logger
+# github.com/package-url/packageurl-go v0.1.7
+## explicit; go 1.18
+github.com/package-url/packageurl-go
 # github.com/perimeterx/marshmallow v1.1.5
 ## explicit; go 1.17
 github.com/perimeterx/marshmallow
@@ -788,6 +855,19 @@ github.com/prometheus/common/model
 github.com/prometheus/procfs
 github.com/prometheus/procfs/internal/fs
 github.com/prometheus/procfs/internal/util
+# github.com/protobom/protobom v0.7.0
+## explicit; go 1.26.0
+github.com/protobom/protobom/pkg/datasink
+github.com/protobom/protobom/pkg/formats
+github.com/protobom/protobom/pkg/formats/cyclonedx
+github.com/protobom/protobom/pkg/formats/spdx
+github.com/protobom/protobom/pkg/licenselist
+github.com/protobom/protobom/pkg/mod
+github.com/protobom/protobom/pkg/native
+github.com/protobom/protobom/pkg/native/serializers
+github.com/protobom/protobom/pkg/sbom
+github.com/protobom/protobom/pkg/storage
+github.com/protobom/protobom/pkg/writer
 # github.com/segmentio/ksuid v1.0.4
 ## explicit; go 1.12
 github.com/segmentio/ksuid
@@ -801,6 +881,24 @@ github.com/skratchdot/open-golang/open
 # github.com/sony/gobreaker v0.4.2-0.20210216022020-dd874f9dd33b
 ## explicit; go 1.12
 github.com/sony/gobreaker
+# github.com/spdx/tools-golang v0.5.7
+## explicit; go 1.22
+github.com/spdx/tools-golang/convert
+github.com/spdx/tools-golang/json/marshal
+github.com/spdx/tools-golang/spdx
+github.com/spdx/tools-golang/spdx/common
+github.com/spdx/tools-golang/spdx/v2/common
+github.com/spdx/tools-golang/spdx/v2/v2_1
+github.com/spdx/tools-golang/spdx/v2/v2_1/tagvalue/reader
+github.com/spdx/tools-golang/spdx/v2/v2_1/tagvalue/writer
+github.com/spdx/tools-golang/spdx/v2/v2_2
+github.com/spdx/tools-golang/spdx/v2/v2_2/tagvalue/reader
+github.com/spdx/tools-golang/spdx/v2/v2_2/tagvalue/writer
+github.com/spdx/tools-golang/spdx/v2/v2_3
+github.com/spdx/tools-golang/spdx/v2/v2_3/tagvalue/reader
+github.com/spdx/tools-golang/spdx/v2/v2_3/tagvalue/writer
+github.com/spdx/tools-golang/tagvalue
+github.com/spdx/tools-golang/tagvalue/reader
 # github.com/speakeasy-api/jsonpath v0.6.0
 ## explicit; go 1.22
 github.com/speakeasy-api/jsonpath/pkg/jsonpath
@@ -829,7 +927,7 @@ github.com/stretchr/testify/internal/difflib
 github.com/stretchr/testify/internal/spew
 github.com/stretchr/testify/require
 github.com/stretchr/testify/suite
-# github.com/supakeen/yamlplus v1.1.0
+# github.com/supakeen/yamlplus v1.2.1
 ## explicit; go 1.21
 github.com/supakeen/yamlplus
 # github.com/ubccr/kerby v0.0.0-20230802201021-412be7bfaee5
@@ -954,11 +1052,11 @@ go.opentelemetry.io/otel/trace
 go.opentelemetry.io/otel/trace/embedded
 go.opentelemetry.io/otel/trace/internal/telemetry
 go.opentelemetry.io/otel/trace/noop
-# go.yaml.in/yaml/v3 v3.0.5
+# go.yaml.in/yaml/v3 v3.0.6
 ## explicit; go 1.16
 go.yaml.in/yaml/v3
-# golang.org/x/crypto v0.55.0
-## explicit; go 1.25.0
+# golang.org/x/crypto v0.57.0
+## explicit; go 1.26.0
 golang.org/x/crypto/acme
 golang.org/x/crypto/acme/autocert
 golang.org/x/crypto/chacha20
@@ -973,14 +1071,14 @@ golang.org/x/crypto/pkcs12/internal/rc2
 # golang.org/x/exp v0.0.0-20250103183323-7d7fa50e5329
 ## explicit; go 1.22.0
 golang.org/x/exp/slices
-# golang.org/x/mod v0.38.0
-## explicit; go 1.25.0
+# golang.org/x/mod v0.41.0
+## explicit; go 1.26.0
 golang.org/x/mod/internal/lazyregexp
 golang.org/x/mod/modfile
 golang.org/x/mod/module
 golang.org/x/mod/semver
-# golang.org/x/net v0.58.0
-## explicit; go 1.25.0
+# golang.org/x/net v0.59.0
+## explicit; go 1.26.0
 golang.org/x/net/html
 golang.org/x/net/html/atom
 golang.org/x/net/http/httpguts
@@ -1004,19 +1102,19 @@ golang.org/x/oauth2/google/internal/stsexchange
 golang.org/x/oauth2/internal
 golang.org/x/oauth2/jws
 golang.org/x/oauth2/jwt
-# golang.org/x/sync v0.22.0
-## explicit; go 1.25.0
+# golang.org/x/sync v0.23.0
+## explicit; go 1.26.0
 golang.org/x/sync/errgroup
 golang.org/x/sync/semaphore
-# golang.org/x/sys v0.47.0
-## explicit; go 1.25.0
+# golang.org/x/sys v0.48.0
+## explicit; go 1.26.0
 golang.org/x/sys/cpu
 golang.org/x/sys/execabs
 golang.org/x/sys/unix
 golang.org/x/sys/windows
 golang.org/x/sys/windows/registry
-# golang.org/x/text v0.41.0
-## explicit; go 1.25.0
+# golang.org/x/text v0.42.0
+## explicit; go 1.26.0
 golang.org/x/text/cases
 golang.org/x/text/internal
 golang.org/x/text/internal/language
@@ -1033,8 +1131,8 @@ golang.org/x/text/width
 # golang.org/x/time v0.15.0
 ## explicit; go 1.25.0
 golang.org/x/time/rate
-# golang.org/x/tools v0.48.0
-## explicit; go 1.25.0
+# golang.org/x/tools v0.50.0
+## explicit; go 1.26.0
 golang.org/x/tools/go/ast/astutil
 golang.org/x/tools/imports
 golang.org/x/tools/internal/event
@@ -1296,3 +1394,8 @@ gopkg.in/yaml.v2
 # gopkg.in/yaml.v3 v3.0.1
 ## explicit
 gopkg.in/yaml.v3
+# sigs.k8s.io/release-utils v0.12.5
+## explicit; go 1.26.0
+sigs.k8s.io/release-utils/command
+sigs.k8s.io/release-utils/helpers
+# github.com/osbuild/image-builder => github.com/lucasgarfield/image-builder v0.274.1-0.20261201150408-91826a2a2869

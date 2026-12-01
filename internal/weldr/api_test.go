@@ -1577,7 +1577,7 @@ func TestComposeLogs(t *testing.T) {
 		t.Skip("This test is for internal testing only")
 	}
 
-	emptyManifest := `{"version":"2","pipelines":[{"name":"build"},{"name":"os"}],"sources":{}}`
+	emptyManifest := `{"version":"2","pipelines":[{"name":"build"},{"name":"os"},{"name":"assembler","build":"name:build","stages":[{"type":"org.osbuild.tar","inputs":{"tree":{"type":"org.osbuild.tree","origin":"org.osbuild.pipeline","references":["name:os"]}},"options":{"filename":"image.tar"}}]}],"sources":{}}`
 	var successCases = []struct {
 		Path                       string
 		ExpectedContentDisposition string
