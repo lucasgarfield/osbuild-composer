@@ -13,7 +13,6 @@ import (
 	"os/exec"
 	"path"
 	"runtime/debug"
-	"slices"
 	"strings"
 
 	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
@@ -27,7 +26,6 @@ import (
 	"github.com/osbuild/image-builder/pkg/distro"
 	"github.com/osbuild/image-builder/pkg/osbuild"
 	"github.com/osbuild/image-builder/pkg/platform"
-	"github.com/osbuild/image-builder/pkg/sbom"
 	"github.com/osbuild/image-builder/pkg/upload/koji"
 	"github.com/osbuild/image-builder/pkg/upload/oci"
 	"github.com/osbuild/image-builder/pkg/upload/vmware"
@@ -1115,60 +1113,19 @@ func (impl *OSBuildJobImpl) Run(job worker.Job) error {
 				}
 			}
 
-			var sbomDocsInfo []target.KojiOutputInfo
-			docs := manifestSBOMs
-			// TODO (2026-12-01, lgarfiel): remove the depsolve fallback once all servers send manifest SBOMs.
-			if len(docs) == 0 && jobArgs.DepsolveDynArgsIdx != nil {
-				depsolveJRIdx := *jobArgs.DepsolveDynArgsIdx
-				if depsolveJRIdx > job.NDynamicArgs()-1 {
-					targetResult.TargetError = clienterrors.New(clienterrors.ErrorParsingDynamicArgs, "DepsolveDynArgsIdx is out of range of the number of dynamic job arguments", nil)
-					break
-				}
-
-				var depsolveJR worker.DepsolveJobResult
-				err = job.DynamicArgs(depsolveJRIdx, &depsolveJR)
-				if err != nil {
-					targetResult.TargetError = clienterrors.New(clienterrors.ErrorParsingDynamicArgs, "Error parsing DepsolveJobResult from dynamic args", nil)
-					break
-				}
-
-				for pipelineName, sbomDoc := range depsolveJR.SbomDocs {
-					var pipelinePurpose string
-					if slices.Contains(osbuildJobResult.PipelineNames.Payload, pipelineName) {
-						pipelinePurpose = "image"
-					}
-					if slices.Contains(osbuildJobResult.PipelineNames.Build, pipelineName) {
-						pipelinePurpose = "buildroot"
-					}
-
-					if pipelinePurpose == "" {
-						continue
-					}
-					if sbomDoc.DocType != sbom.StandardTypeSpdx {
-						targetResult.TargetError = clienterrors.New(clienterrors.ErrorInvalidConfig, fmt.Sprintf("Unsupported SBOM document type: %s", sbomDoc.DocType), nil)
-						break
-					}
-
-					docs = append(docs, worker.ManifestSBOM{Purpose: pipelinePurpose, Pipeline: pipelineName, Document: sbomDoc.Document})
-				}
+			docs, jobErr := kojiSBOMDocs(manifestSBOMs, job, jobArgs.DepsolveDynArgsIdx, osbuildJobResult.PipelineNames)
+			if jobErr != nil {
+				targetResult.TargetError = jobErr
+				break
 			}
-			if len(docs) != 0 && targetResult.TargetError == nil {
+			var sbomDocsInfo []target.KojiOutputInfo
+			if len(docs) != 0 {
 				logWithId.Info("[Koji] ⬆ Uploading SBOM documents")
-				for _, doc := range docs {
-					reader := bytes.NewReader(doc.Document)
-					sbomDocOutputFilename := doc.Filename(jobTarget.ImageName)
-					sbomDocOutputHash, sbomDocOutputSize, err := kojiAPI.Upload(reader, targetOptions.UploadDirectory, sbomDocOutputFilename)
-					if err != nil {
-						logWithId.Warnf("[Koji] ⬆ upload failed: %v", err)
-						targetResult.TargetError = clienterrors.New(clienterrors.ErrorUploadingImage, err.Error(), nil)
-						break
-					}
-					sbomDocsInfo = append(sbomDocsInfo, target.KojiOutputInfo{
-						Filename:     sbomDocOutputFilename,
-						ChecksumType: target.ChecksumTypeMD5,
-						Checksum:     sbomDocOutputHash,
-						Size:         sbomDocOutputSize,
-					})
+				sbomDocsInfo, err = uploadKojiSBOMs(docs, jobTarget.ImageName, targetOptions.UploadDirectory, kojiAPI.Upload)
+				if err != nil {
+					logWithId.Warnf("[Koji] ⬆ upload failed: %v", err)
+					targetResult.TargetError = clienterrors.New(clienterrors.ErrorUploadingImage, err.Error(), nil)
+					break
 				}
 				logWithId.Info("[Koji] 🎉 SBOM documents successfully uploaded")
 			}
